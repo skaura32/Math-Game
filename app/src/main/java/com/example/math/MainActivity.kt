@@ -4,101 +4,106 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MathGameApp()
+            SimpleMathUI()
         }
     }
 }
 
 @Composable
-fun MathGameApp() {
+fun SimpleMathUI() {
 
-    var screen by remember { mutableStateOf("start") }
+    var currentScreen by remember { mutableStateOf("home") }
 
-    var totalQuestions by remember { mutableStateOf(0) }
-    var currentQuestion by remember { mutableStateOf(1) }
+    var total by remember { mutableStateOf(0) }
+    var index by remember { mutableStateOf(1) }
 
-    var num1 by remember { mutableStateOf(0) }
-    var num2 by remember { mutableStateOf(0) }
+    var a by remember { mutableStateOf(0) }
+    var b by remember { mutableStateOf(0) }
 
-    var userAnswer by remember { mutableStateOf("") }
+    var inputAnswer by remember { mutableStateOf("") }
 
-    var correct by remember { mutableStateOf(0) }
-    var wrong by remember { mutableStateOf(0) }
+    var rightCount by remember { mutableStateOf(0) }
+    var wrongCount by remember { mutableStateOf(0) }
 
-    fun generateQuestion() {
-        num1 = Random.nextInt(1, 50)
-        num2 = Random.nextInt(1, 50)
+    fun newQuestion() {
+        a = Random.nextInt(1, 50)
+        b = Random.nextInt(1, 50)
     }
 
-    when (screen) {
+    when (currentScreen) {
 
-        // 🔹 START SCREEN
-        "start" -> {
-            var input by remember { mutableStateOf("") }
+        // HOME SCREEN
+        "home" -> {
+            var questionCountText by remember { mutableStateOf("") }
 
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                Text("Math Game", style = MaterialTheme.typography.headlineMedium)
+                Text("Quick Math Quiz", style = MaterialTheme.typography.headlineMedium)
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
                 OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    label = { Text("Number of Questions") },
+                    value = questionCountText,
+                    onValueChange = { questionCountText = it },
+                    label = { Text("How many questions?") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
-                Button(onClick = {
-                    if (input.isNotEmpty()) {
-                        totalQuestions = input.toInt()
-                        currentQuestion = 1
-                        correct = 0
-                        wrong = 0
-                        generateQuestion()
-                        screen = "question"
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                    onClick = {
+                        if (questionCountText.isNotEmpty()) {
+                            total = questionCountText.toInt()
+                            index = 1
+                            rightCount = 0
+                            wrongCount = 0
+                            newQuestion()
+                            currentScreen = "quiz"
+                        }
                     }
-                }) {
-                    Text("Start")
+                ) {
+                    Text("Begin")
                 }
             }
         }
 
-        // 🔹 QUESTION SCREEN
-        "question" -> {
+        // QUIZ SCREEN
+        "quiz" -> {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
 
-                // Score
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    Text("Correct: $correct")
-                    Text("Wrong: $wrong")
+                    Text("✔ $rightCount")
+                    Text("✘ $wrongCount")
                 }
 
                 Column(
@@ -107,23 +112,23 @@ fun MathGameApp() {
                 ) {
 
                     Text(
-                        "Question $currentQuestion / $totalQuestions",
+                        "Q $index of $total",
                         style = MaterialTheme.typography.titleLarge
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(25.dp))
 
                     Text(
-                        "$num1 + $num2 = ?",
+                        "$a + $b = ?",
                         style = MaterialTheme.typography.headlineMedium
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(25.dp))
 
                     OutlinedTextField(
-                        value = userAnswer,
-                        onValueChange = { userAnswer = it },
-                        label = { Text("Your Answer") },
+                        value = inputAnswer,
+                        onValueChange = { inputAnswer = it },
+                        label = { Text("Answer") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
                 }
@@ -131,64 +136,70 @@ fun MathGameApp() {
                 Column {
 
                     Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
                         onClick = {
-                            val answer = num1 + num2
+                            val correctAnswer = a + b
 
-                            if (userAnswer.toIntOrNull() == answer) {
-                                correct++
+                            if (inputAnswer.toIntOrNull() == correctAnswer) {
+                                rightCount++
                             } else {
-                                wrong++
+                                wrongCount++
                             }
 
-                            userAnswer = ""
+                            inputAnswer = ""
 
-                            if (currentQuestion < totalQuestions) {
-                                currentQuestion++
-                                generateQuestion()
+                            if (index < total) {
+                                index++
+                                newQuestion()
                             } else {
-                                screen = "result"
+                                currentScreen = "done"
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                        }
                     ) {
-                        Text("Next")
+                        Text("Next Question")
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = {
-                            screen = "start"
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                            currentScreen = "home"
+                        }
                     ) {
-                        Text("Cancel")
+                        Text("Exit")
                     }
                 }
             }
         }
 
-        // 🔹 RESULT SCREEN
-        "result" -> {
+        // RESULT SCREEN
+        "done" -> {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                Text("Result", style = MaterialTheme.typography.headlineLarge)
+                Text("Final Score", style = MaterialTheme.typography.headlineLarge)
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(25.dp))
 
-                Text("Correct: $correct")
-                Text("Wrong: $wrong")
+                Text("Right answers: $rightCount")
+                Text("Wrong answers: $wrongCount")
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(25.dp))
 
-                Button(onClick = {
-                    screen = "start"
-                }) {
-                    Text("Play Again")
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800)),
+                    onClick = {
+                        currentScreen = "home"
+                    }
+                ) {
+                    Text("Try Again")
                 }
             }
         }
